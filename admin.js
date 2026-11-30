@@ -237,7 +237,10 @@ async function renderLibrary() {
     article.append(coverButton, copy);
     return article;
   });
-  list.replaceChildren(...cards.filter((_, index) => rows[index].status !== 'Продана'));
+  list.replaceChildren(...cards.filter((_, index) => !['Продана', 'Портреты'].includes(rows[index].status)));
+  const portraitList = document.querySelector('#portrait-work-list');
+  portraitList.replaceChildren(...cards.filter((_, index) => rows[index].status === 'Портреты'));
+  document.querySelector('#empty-portraits').hidden = portraitList.childElementCount > 0;
   document.querySelector('#empty-added').hidden = list.childElementCount > 0;
   soldList.replaceChildren(...cards.filter((_, index) => rows[index].status === 'Продана'));
   document.querySelector('#empty-sold').hidden = soldList.childElementCount > 0;
@@ -246,6 +249,7 @@ async function renderLibrary() {
 }
 
 const editorLimits = [
+  { button: '#more-portraits', cards: '#portrait-work-list > *', initial: 8, limit: 8, showAll: true },
   { button: '#more-portfolio', cards: '#work-list > *, #built-in-list > *', initial: 8, limit: 8 },
   { button: '#more-sold', cards: '#sold-work-list > *', initial: 8, limit: 8, showAll: true }
 ];
@@ -297,7 +301,7 @@ function renderTrash(records) {
 }
 
 function statusLabel(status) {
-  return status === 'Продана' ? 'Продана' : status === 'В наличии' ? 'В наличии' : 'В портфолио';
+  return ['Продана', 'В наличии', 'Портреты'].includes(status) ? status : 'В портфолио';
 }
 
 async function openArtworkEditor(row = null) {
@@ -338,6 +342,7 @@ addDescription.addEventListener('click', () => {
 });
 
 document.querySelector('#new-work').addEventListener('click', () => openArtworkEditor());
+document.querySelector('#new-portrait').addEventListener('click', () => openArtworkEditor({ status: 'Портреты' }));
 document.querySelector('#new-sold-work').addEventListener('click', () => openArtworkEditor({ status: 'Продана' }));
 document.querySelector('#close-editor').addEventListener('click', () => editor.close());
 editor.addEventListener('click', (event) => { if (event.target === editor) editor.close(); });
@@ -658,7 +663,7 @@ publishButton.onclick = async () => {
 function renderChanges(records) {
   const workChanges = records.filter(row => row.pending || row.published === false || (sharedCatalog && typeof row.id === 'number' && !row.removed));
   const changes = workChanges.map(row => {
-    const section = row.status === 'Продана' ? 'Проданные картины' : 'Портфолио';
+    const section = row.status === 'Продана' ? 'Проданные картины' : row.status === 'Портреты' ? 'Портреты' : 'Портфолио';
     const label = `${row.title || 'Картина'} · ${section}`;
     if (row.removed) return `${label}: в корзину`;
     const before = row.live;

@@ -11,14 +11,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Ysabeau:wght@100..500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261130-2" />
+  <link rel="stylesheet" href="styles.css?v=20261130-3" />
 </head>
 <body>
   <header class="site-header">
     <a class="brand brand-mark" href="#top" aria-label="Дарья Ненькова — в начало страницы"><img src="darya-mark.svg" width="40" height="40" alt="" /></a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Меню</button>
     <nav id="site-nav" class="site-nav" aria-label="Основная навигация">
-      <a href="#about">Обо мне</a><a href="#portfolio">Портфолио</a><a href="#sold">Проданные картины</a><a href="#pricing">Стоимость</a><a href="#contacts">Контакты</a>
+      <a href="#about">Обо мне</a><a href="#portfolio">Портфолио</a><a href="#portraits">Портреты</a><a href="#sold">Проданные картины</a><a href="#pricing">Стоимость</a><a href="#contacts">Контакты</a>
     </nav>
     <a class="header-contact" href="#contacts">Связаться</a>
   </header>
@@ -93,6 +93,11 @@
           <span class="art-card-copy"><strong>Гончие сна</strong><span>70 × 100 см</span><small>95 000 ₽</small></span>
         </a>
       </template>
+    </section>
+    <section class="portfolio section-pad" id="portraits" aria-labelledby="portraits-title">
+      <div class="section-title centered"><h2 id="portraits-title">Портреты</h2></div>
+      <div id="portraits-grid" class="art-grid"></div>
+      <div id="portraits-tools" class="catalog-tools" hidden><button id="portraits-more" type="button" aria-controls="portraits-grid" aria-expanded="false">Развернуть</button></div>
     </section>
     <section class="commissions section-pad" id="sold">
       <div class="section-title centered"><h2 data-edit-text="sold-1">Проданные картины</h2></div>
@@ -169,6 +174,6 @@
   <script src="artwork-contact.js"></script>
   <script src="catalog-config.js?v=3"></script>
   <script src="catalog-api.js?v=3"></script>
-  <script src="script.js?v=20261130-2"></script>
+  <script src="script.js?v=20261130-3"></script>
 </body>
 </html>

@@ -72,6 +72,21 @@ let visibleArtworks = 8;
 const artworkMore = document.querySelector('#art-more');
 const artworkLess = document.querySelector('#art-less');
 const soldGrid = document.querySelector('#sold-grid');
+const portraitsGrid = document.querySelector('#portraits-grid');
+const portraitsMore = document.querySelector('#portraits-more');
+let portraitsExpanded = false;
+function updatePortraitVisibility() {
+  const cards = [...portraitsGrid.children];
+  if (cards.length <= 8) portraitsExpanded = false;
+  cards.forEach((card, index) => { card.hidden = !portraitsExpanded && index >= 8; });
+  document.querySelector('#portraits-tools').hidden = cards.length <= 8;
+  portraitsMore.textContent = portraitsExpanded ? 'Свернуть' : 'Развернуть';
+  portraitsMore.setAttribute('aria-expanded', String(portraitsExpanded));
+}
+portraitsMore.addEventListener('click', () => {
+  portraitsExpanded = !portraitsExpanded;
+  updatePortraitVisibility();
+});
 const soldMore = document.querySelector('#sold-more');
 let soldExpanded = false;
 
@@ -92,7 +107,9 @@ function renderProject() {
   if (!projectGrid) return;
   const entries = Object.entries(works).sort(([, a], [, b]) => (b.createdAt || 0) - (a.createdAt || 0));
   const sold = entries.filter(([, work]) => work.status === 'Продана');
-  const available = entries.filter(([key, work]) => key.startsWith('local-') && work.status !== 'Продана');
+  const available = entries.filter(([key, work]) => key.startsWith('local-') && !['Продана', 'Портреты'].includes(work.status));
+  portraitsGrid.replaceChildren(...entries.filter(([, work]) => work.status === 'Портреты').map(([key, work]) => createProjectCard(key, work)));
+  updatePortraitVisibility();
   const cards = [...document.querySelector('#featured-work').content.children].map(card => card.cloneNode(true));
   cards.push(...available.map(([key, work]) => createProjectCard(key, work)));
   const hidden = new Set(sharedCatalog ? sharedHidden : JSON.parse(localStorage.getItem('daria-hidden-artworks') || '[]'));
