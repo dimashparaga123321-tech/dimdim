@@ -104,7 +104,7 @@ button { color: inherit; font: inherit; }
 .catalog-tools { width: min(100%, 1120px); margin: 18px auto; display: flex; flex-wrap: wrap; gap: 12px; }
 .catalog-tools select, .catalog-tools button { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--ink); border-radius: 999px; padding: 6px 12px; }
 .catalog-tools button:not([hidden]) { cursor: pointer; }
-#project-grid > [hidden] { display: none; }
+#project-grid > [hidden], #sold-grid > [hidden] { display: none; }
 @media (max-width: 720px) {
   .artwork-page { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
   #portfolio-artwork .artwork-page { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); column-gap: 9px; }

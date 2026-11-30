@@ -71,6 +71,22 @@ function workPrice(work) {
 let visibleArtworks = 8;
 const artworkMore = document.querySelector('#art-more');
 const artworkLess = document.querySelector('#art-less');
+const soldGrid = document.querySelector('#sold-grid');
+const soldMore = document.querySelector('#sold-more');
+let soldExpanded = false;
+
+function updateSoldVisibility() {
+  const cards = [...soldGrid.querySelectorAll('[data-sold-record]')];
+  if (cards.length <= 8) soldExpanded = false;
+  cards.forEach((card, index) => { card.hidden = !soldExpanded && index >= 8; });
+  document.querySelector('#sold-tools').hidden = cards.length <= 8;
+  soldMore.textContent = soldExpanded ? 'Свернуть' : 'Развернуть';
+  soldMore.setAttribute('aria-expanded', String(soldExpanded));
+}
+soldMore.addEventListener('click', () => {
+  soldExpanded = !soldExpanded;
+  updateSoldVisibility();
+});
 
 function renderProject() {
   if (!projectGrid) return;
@@ -98,13 +114,13 @@ function renderProject() {
   artworkMore.hidden = remaining === 0;
   artworkMore.textContent = remaining > 0 ? `Развернуть (ещё ${remaining})` : 'Развернуть';
   artworkLess.hidden = visibleArtworks <= 8;
-  const soldGrid = document.querySelector('#sold-grid');
   soldGrid.querySelectorAll('[data-sold-record]').forEach(card => card.remove());
   soldGrid.prepend(...sold.map(([key, work]) => {
     const card = createProjectCard(key, work);
     card.dataset.soldRecord = '';
     return card;
   }));
+  updateSoldVisibility();
 }
 
 const replacedArtworkPages = new Set();

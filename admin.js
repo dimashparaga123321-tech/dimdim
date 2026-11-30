@@ -247,7 +247,7 @@ async function renderLibrary() {
 
 const editorLimits = [
   { button: '#more-portfolio', cards: '#work-list > *, #built-in-list > *', initial: 8, limit: 8 },
-  { button: '#more-sold', cards: '#sold-work-list > *', initial: 4, limit: 4 }
+  { button: '#more-sold', cards: '#sold-work-list > *', initial: 8, limit: 8, showAll: true }
 ];
 function updateCatalogLimits() {
   for (const section of editorLimits) {
@@ -260,7 +260,7 @@ function updateCatalogLimits() {
 }
 for (const section of editorLimits) {
   document.querySelector(section.button).onclick = () => {
-    section.limit = document.querySelectorAll(section.cards).length > section.limit ? section.limit + 2 : section.initial;
+    section.limit = document.querySelectorAll(section.cards).length > section.limit ? (section.showAll ? Infinity : section.limit + 2) : section.initial;
     updateCatalogLimits();
   };
 }
