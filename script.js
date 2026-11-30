@@ -169,9 +169,10 @@ function loadLocalArtworks() {
         }
         const photos = Array.isArray(row.images) ? row.images.filter(isArtworkPhoto) : [];
         const cover = isArtworkPhoto(row.cover) ? row.cover : photos[0];
-        if (!cover) return;
-        if (!photos.length) photos.push(cover);
-        const images = photos.map(blob => URL.createObjectURL(blob));
+        const original = row.sourcePage && /^[a-z-]+-detail\.webp$/.test(row.builtInPhoto || '') ? row.builtInPhoto : '';
+        if (!cover && !original) return;
+        if (!photos.length && cover) photos.push(cover);
+        const images = photos.length ? photos.map(blob => URL.createObjectURL(blob)) : [original];
         if (row.sourcePage) replacedArtworkPages.add(row.sourcePage);
         works[`local-${row.id}`] = {
           title: row.title || 'Без названия',
@@ -184,7 +185,7 @@ function loadLocalArtworks() {
           price: row.price,
           createdAt: row.createdAt || row.id,
           crop: row.crop || null,
-          cover: photos.includes(cover) ? images[photos.indexOf(cover)] : URL.createObjectURL(cover),
+          cover: !cover ? original : photos.includes(cover) ? images[photos.indexOf(cover)] : URL.createObjectURL(cover),
           images
         };
       });

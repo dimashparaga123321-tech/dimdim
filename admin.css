@@ -191,3 +191,14 @@ input, textarea, select, .editor-head button, .admin-header button { font-size: 
 #selected-photos img { width:48px; height:48px; object-fit:contain; }
 #selected-photos span { flex:1 0 60px; }
 #selected-photos button { min-height:44px; padding:6px 9px; border:1px solid var(--line); border-radius:8px; background:white; }
+.editor-art-cover { padding: 0; border: 0; background: transparent; cursor: pointer; align-self: start; }
+.editor-art-cover img { display: block; width: 100%; }
+#dashboard .library-head { flex-wrap: wrap; gap: 12px; }
+#admin-site-preview[hidden] { display: none; }
+#dashboard .work-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 3vw, 32px); }
+#dashboard .work-list:empty { display: none; }
+#dashboard .admin-work { display: block; }
+#dashboard .editor-art-cover { display: block; width: 100%; padding: 0; border: 0; }
+#dashboard .editor-art-cover img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+#dashboard .admin-work-copy { padding: 12px 0 0; overflow-wrap: anywhere; }
+#dashboard .work-list > [hidden], #dashboard #jump-to-sold[hidden] { display: none; }

@@ -1,5 +1,5 @@
 const LOGIN = 'darya.art';
-const PASSWORD_HASH = 'd8a69268ab0d1b9b833d3c189f1fdb94ea8233665f0bea5b0da480c0f430da3e';
+const PASSWORD_HASH = 'f35c73a0f0336e44429c33b2451f30100e3427dd5b4cc588178b23e8a2485ad7';
 const SESSION_KEY = 'daria-admin-preview';
 
 const loginView = document.querySelector('#login-view');
@@ -25,6 +25,10 @@ function artworkImages(row) {
   const photos = Array.isArray(row.images) ? row.images.filter(isPhoto) : [];
   if (!photos.length && isPhoto(row.cover)) photos.push(row.cover);
   return photos;
+}
+
+function builtInPhoto(row) {
+  return artworkMarkup[row?.sourcePage] && row.builtInPhoto ? row.builtInPhoto : '';
 }
 
 async function sha256(value) {
@@ -147,17 +151,15 @@ async function previewBlob(file) {
 }
 
 async function renderLibrary() {
-  renderBuiltInWorks();
   const records = await getAllWorks();
+  renderBuiltInWorks(records);
   renderChanges(records);
   const rows = records.filter(row => !row.removed).sort((a, b) => (b.createdAt || b.updatedAt || Number(b.id) || 0) - (a.createdAt || a.updatedAt || Number(a.id) || 0));
   const list = document.querySelector('#work-list');
-  const endings = { one: 'работа', few: 'работы', many: 'работ' };
-  document.querySelector('#work-count').textContent = `${rows.length} ${endings[new Intl.PluralRules('ru').select(rows.length)]}`;
-  document.querySelector('#empty-library').hidden = rows.length > 0;
+  const soldList = document.querySelector('#sold-work-list');
   libraryPhotoUrls.forEach(url => URL.revokeObjectURL(url));
   libraryPhotoUrls = [];
-  list.replaceChildren(...rows.map((row) => {
+  const cards = rows.map((row) => {
     const article = document.createElement('article');
     article.className = 'admin-work';
     const image = document.createElement('img');
@@ -165,7 +167,8 @@ async function renderLibrary() {
     if (photos.length) {
       image.src = URL.createObjectURL(photos[0]);
       libraryPhotoUrls.push(image.src);
-    } else if (sharedCatalog && row.photos?.length) image.src = sharedCatalog.photoURL(row.photos[0]);
+    } else if (builtInPhoto(row)) image.src = builtInPhoto(row);
+    else if (sharedCatalog && row.photos?.length) image.src = sharedCatalog.photoURL(row.photos[0]);
     image.alt = row.title;
     const copy = document.createElement('div');
     copy.className = 'admin-work-copy';
@@ -175,7 +178,7 @@ async function renderLibrary() {
     const meta = document.createElement('p');
     const needsPublish = Boolean(sharedCatalog && typeof row.id === 'number') || row.pending || row.published === false;
     const publication = needsPublish ? 'К публикации' : sharedCatalog ? 'Опубликована' : 'Видна в этом браузере';
-    meta.textContent = [row.year, statusLabel(row.status), photos.length || row.photos?.length ? publication : 'Добавьте фото'].filter(Boolean).join(' · ');
+    meta.textContent = [row.size, row.price ? `${row.price} ₽` : '', photos.length || row.photos?.length ? publication : 'Добавьте фото'].filter(Boolean).join(' · ');
     const actions = document.createElement('div');
     actions.className = 'admin-work-actions';
     const edit = document.createElement('button');
@@ -188,6 +191,12 @@ async function renderLibrary() {
       catch { markDraftChanged('Не удалось загрузить фотографии. Попробуйте ещё раз.'); }
       finally { edit.disabled = false; }
     };
+    const coverButton = document.createElement('button');
+    coverButton.type = 'button';
+    coverButton.className = 'editor-art-cover';
+    coverButton.setAttribute('aria-label', `Изменить ${row.title}`);
+    coverButton.onclick = () => edit.click();
+    coverButton.append(image);
     const markSold = document.createElement('button');
     markSold.type = 'button';
     markSold.textContent = row.status === 'Продана' ? 'Вернуть в наличие' : 'Отметить проданной';
@@ -225,9 +234,66 @@ async function renderLibrary() {
       actions.prepend(publish);
     }
     copy.append(text, actions);
-    article.append(image, copy);
+    article.append(coverButton, copy);
+    return article;
+  });
+  list.replaceChildren(...cards.filter((_, index) => rows[index].status !== 'Продана'));
+  document.querySelector('#empty-added').hidden = list.childElementCount > 0;
+  soldList.replaceChildren(...cards.filter((_, index) => rows[index].status === 'Продана'));
+  document.querySelector('#empty-sold').hidden = soldList.childElementCount > 0;
+  renderTrash(records);
+  updateCatalogLimits();
+}
+
+const editorLimits = [
+  { button: '#more-portfolio', cards: '#work-list > *, #built-in-list > *', initial: 8, limit: 8 },
+  { button: '#more-sold', cards: '#sold-work-list > *', initial: 4, limit: 4 }
+];
+function updateCatalogLimits() {
+  for (const section of editorLimits) {
+    const cards = [...document.querySelectorAll(section.cards)];
+    const button = document.querySelector(section.button);
+    cards.forEach((card, index) => { card.hidden = index >= section.limit; });
+    button.hidden = cards.length <= section.initial;
+    button.textContent = cards.length > section.limit ? 'Развернуть' : 'Свернуть';
+  }
+}
+for (const section of editorLimits) {
+  document.querySelector(section.button).onclick = () => {
+    section.limit = document.querySelectorAll(section.cards).length > section.limit ? section.limit + 2 : section.initial;
+    updateCatalogLimits();
+  };
+}
+
+function renderTrash(records) {
+  const list = document.querySelector('#trash-list');
+  const removed = records.filter(row => row.removed);
+  const replaced = new Set(records.map(row => row.sourcePage));
+  const hidden = [...hiddenDraft].filter(file => !replaced.has(file) && artworkMarkup[file]);
+  const items = [
+    ...removed.map(row => ({ title: row.title || row.sourcePage || 'Картина', restore: async () => {
+      await updateWork({ ...row, removed: false, pending: true, updatedAt: Date.now() });
+      if (row.sourcePage) hiddenDraft.delete(row.sourcePage);
+    } })),
+    ...hidden.map(file => ({ title: new DOMParser().parseFromString(artworkMarkup[file], 'text/html').querySelector('h1').textContent,
+      restore: () => hiddenDraft.delete(file) }))
+  ];
+  list.replaceChildren(...items.map(item => {
+    const article = document.createElement('article');
+    article.className = 'built-in-row';
+    const label = document.createElement('strong');
+    label.textContent = item.title;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Восстановить';
+    button.onclick = async () => {
+      try { await item.restore(); await renderLibrary(); markDraftChanged('Картина восстановлена в редакторе.'); }
+      catch { markDraftChanged('Не удалось восстановить картину.'); }
+    };
+    article.append(label, button);
     return article;
   }));
+  document.querySelector('#editor-trash summary').textContent = `Корзина (${items.length})`;
 }
 
 function statusLabel(status) {
@@ -272,6 +338,7 @@ addDescription.addEventListener('click', () => {
 });
 
 document.querySelector('#new-work').addEventListener('click', () => openArtworkEditor());
+document.querySelector('#new-sold-work').addEventListener('click', () => openArtworkEditor({ status: 'Продана' }));
 document.querySelector('#close-editor').addEventListener('click', () => editor.close());
 editor.addEventListener('click', (event) => { if (event.target === editor) editor.close(); });
 
@@ -283,12 +350,13 @@ function clearPhotoUrls() {
 function renderArtworkPhotos() {
   clearPhotoUrls();
   photoUrls = artworkPhotos.map(({ blob }) => URL.createObjectURL(blob));
-  artworkPreviewImage.style.display = photoUrls.length ? 'block' : 'none';
-  if (photoUrls.length) artworkPreviewImage.src = photoUrls[0];
+  const preview = photoUrls[0] || builtInPhoto(editingArtworkRecord);
+  artworkPreviewImage.style.display = preview ? 'block' : 'none';
+  if (preview) artworkPreviewImage.src = preview;
   else artworkPreviewImage.removeAttribute('src');
-  artworkPreview.querySelector('span').hidden = Boolean(photoUrls.length);
+  artworkPreview.querySelector('span').hidden = Boolean(preview);
   document.querySelector('#photo-count').textContent = `Фото: ${photoUrls.length} из ${maxArtworkPhotos}`;
-  document.querySelector('#selected-photos').replaceChildren(...photoUrls.map((url, index) => {
+  document.querySelector('#selected-photos').replaceChildren(...(photoUrls.length ? photoUrls : preview ? [preview] : []).map((url, index) => {
     const item = document.createElement('li');
     const thumb = document.createElement('img');
     thumb.src = url;
@@ -300,7 +368,8 @@ function renderArtworkPhotos() {
     remove.textContent = 'Убрать';
     remove.setAttribute('aria-label', `Убрать фото ${index + 1}`);
     remove.onclick = () => {
-      artworkPhotos.splice(index, 1);
+      if (artworkPhotos.length) artworkPhotos.splice(index, 1);
+      else editingArtworkRecord = { ...editingArtworkRecord, builtInPhoto: '' };
       renderArtworkPhotos();
     };
     item.append(thumb, label);
@@ -333,7 +402,7 @@ document.querySelector('#artwork-images').addEventListener('change', event => {
 artworkForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const message = document.querySelector('#save-message');
-  if (!artworkPhotos.length) {
+  if (!artworkPhotos.length && !builtInPhoto(editingArtworkRecord)) {
     message.textContent = 'Выберите хотя бы одно фото картины.';
     return;
   }
@@ -364,6 +433,7 @@ artworkForm.addEventListener('submit', async (event) => {
     editor.close();
     message.textContent = '';
     openPublish(id, work.title);
+    if (work.status === 'Продана') document.querySelector('#jump-to-sold').hidden = false;
     await renderLibrary();
   } catch (error) {
     message.textContent = error?.name === 'QuotaExceededError' ? 'В браузере недостаточно места для этих файлов.' : 'Не удалось открыть фото. Попробуйте выбрать файл JPEG или PNG.';
@@ -384,27 +454,26 @@ async function openBuiltInArtwork(file, records) {
   if (!file || !artworkMarkup[file]) return;
   const page = new DOMParser().parseFromString(artworkMarkup[file], 'text/html');
   const metadata = page.querySelector('.artwork-page-details > p').textContent.split(',');
-  const response = await fetch(page.querySelector('img').getAttribute('src'));
-  if (!response.ok) throw new Error('Photo unavailable');
   return openArtworkEditor({
     sourcePage: file, published: false,
     title: page.querySelector('h1').textContent.replace(/^Авторская картина /, '').replace(/[«»]/g, ''),
     size: metadata[0].trim(), year: metadata[1]?.trim() || '2026',
     price: page.querySelector('.artwork-price').textContent.replace(/\D/g, ''),
     materials: page.querySelector('.artwork-price + p')?.textContent || '',
-    description: page.querySelector('.artwork-description p')?.textContent || '',
-    images: [await response.blob()]
+    description: [...page.querySelectorAll('.artwork-description p')].map(p => p.textContent.trim()).join('\n\n'),
+    builtInPhoto: page.querySelector('img').getAttribute('src')
   });
 }
 
-function renderBuiltInWorks() {
+function renderBuiltInWorks(records) {
   const hidden = hiddenDraft;
   const list = document.querySelector('#built-in-list');
-  list.replaceChildren(...Object.entries(artworkMarkup).map(([file, markup]) => {
+  const replaced = new Set(records.map(row => row.sourcePage));
+  list.replaceChildren(...Object.entries(artworkMarkup).filter(([file]) => !replaced.has(file) && !hidden.has(file)).map(([file, markup]) => {
     const page = new DOMParser().parseFromString(markup, 'text/html');
     const title = page.querySelector('h1').textContent;
     const row = document.createElement('article');
-    row.className = 'built-in-row';
+    row.className = 'admin-work built-in-row';
     const label = document.createElement('strong');
     label.textContent = title;
     const button = document.createElement('button');
@@ -412,13 +481,12 @@ function renderBuiltInWorks() {
     button.onclick = async () => {
       if (hidden.has(file)) hidden.delete(file);
       else if (confirm(`Убрать ${title} из портфолио?`)) hidden.add(file);
-      renderBuiltInWorks();
-      renderChanges(await getAllWorks());
+      await renderLibrary();
     };
     const photos = document.createElement('button');
     photos.type = 'button';
-    photos.textContent = 'Добавить фото';
-    photos.setAttribute('aria-label', `Добавить фото к картине ${title}`);
+    photos.textContent = 'Изменить';
+    photos.setAttribute('aria-label', `Изменить картину ${title}`);
     photos.onclick = async () => {
       photos.disabled = true;
       try {
@@ -429,7 +497,18 @@ function renderBuiltInWorks() {
         photos.disabled = false;
       }
     };
-    row.append(label, photos, button);
+    const cover = document.createElement('img');
+    cover.src = file.replace(/\.html$/, '-preview.webp');
+    cover.alt = '';
+    cover.loading = 'lazy';
+    photos.className = 'editor-art-cover';
+    photos.replaceChildren(cover);
+    const copy = document.createElement('div');
+    copy.className = 'admin-work-copy';
+    const details = document.createElement('p');
+    details.textContent = [page.querySelector('.artwork-page-details > p')?.textContent, page.querySelector('.artwork-price')?.textContent].filter(Boolean).join(' · ');
+    copy.append(label, details, button);
+    row.append(photos, copy);
     return row;
   }));
 }
@@ -439,7 +518,6 @@ const publishButton = document.querySelector('#confirm-publish');
 const cancelPublish = publishDialog.querySelector('button[type="submit"]');
 publishDialog.addEventListener('cancel', event => { if (publishButton.disabled) event.preventDefault(); });
 const publishAll = document.querySelector('#publish-local');
-const textDraft = JSON.parse(localStorage.getItem('daria-site-text-draft-v2') || localStorage.getItem('daria-site-text-v2') || '{}');
 function openPublish(id = null, title = '') {
   publishSelection = id;
   document.querySelector('#publish-title').textContent = title ? `Опубликовать «${title.replace(/^«|»$/g, '')}»?` : 'Опубликовать изменения?';
@@ -451,26 +529,20 @@ function openPublish(id = null, title = '') {
 publishAll.onclick = () => openPublish();
 
 async function initializeEditor() {
-  refreshSitePreview();
   await openDatabase();
   if (sharedCatalog) {
     sharedState = await sharedCatalog.read();
-    const { texts, hidden } = sharedState.content;
-    const drafts = JSON.parse(localStorage.getItem('daria-site-text-draft-v2') || '{}');
-    const localTexts = sharedState.revision === 0 ? textDraft : {};
-    const nextTexts = { ...texts, ...localTexts, ...drafts };
-    for (const key of Object.keys(textDraft)) delete textDraft[key];
-    Object.assign(textDraft, nextTexts);
+    const { hidden } = sharedState.content;
     if (sharedState.revision > 0) hiddenDraft.clear();
     for (const file of hidden) hiddenDraft.add(file);
-    refreshSitePreview();
   }
   await renderLibrary();
 }
 
 async function publishSharedChanges(selection) {
   if (!sharedState) throw new Error('Catalog is not ready');
-  const rows = (await getDrafts()).filter(row => selection === null || row.id === selection || (typeof row.id === 'number' && !row.removed));
+  const rows = (await getDrafts()).filter(row => (!row.removed || row.pending || row.published === false) &&
+    (selection === null || row.id === selection || (typeof row.id === 'number' && !row.removed)));
   const content = structuredClone(sharedState.content);
   const hidden = selection === null ? new Set(hiddenDraft) : new Set(content.hidden);
   let device = localStorage.getItem('daria-catalog-migration-device');
@@ -487,6 +559,11 @@ async function publishSharedChanges(selection) {
       if (row.sourcePage) hidden.add(row.sourcePage);
     } else {
       const images = artworkImages(row);
+      if (!images.length && builtInPhoto(row)) {
+        const response = await fetch(builtInPhoto(row));
+        if (!response.ok) throw new Error('Photo unavailable');
+        images.push(await response.blob());
+      }
       const photos = [];
       if (images.length) {
         for (const photo of images) photos.push(await sharedCatalog.upload(photo.size > maxPhotoBytes ? await previewBlob(photo) : photo));
@@ -502,7 +579,6 @@ async function publishSharedChanges(selection) {
     committed.push(row);
   }
   content.hidden = [...hidden];
-  if (selection === null) content.texts = { ...textDraft };
   if (committed.length || selection === null) sharedState = await sharedCatalog.save(sharedState.revision, content);
   for (const row of committed) {
     await new Promise((resolve, reject) => {
@@ -510,13 +586,15 @@ async function publishSharedChanges(selection) {
       const store = tx.objectStore('artworks');
       const request = store.get(row.id);
       request.onsuccess = () => {
-        if (request.result && request.result.updatedAt === row.updatedAt) store.delete(row.id);
+        if (request.result && request.result.updatedAt === row.updatedAt) {
+          if (row.removed) store.put({ ...row, pending: false, published: true, live: null });
+          else store.delete(row.id);
+        }
       };
       tx.oncomplete = resolve;
       tx.onabort = () => reject(tx.error);
     });
   }
-  if (selection === null) localStorage.removeItem('daria-site-text-draft-v2');
   localStorage.setItem('daria-artwork-revision', crypto.randomUUID());
   return missingPhotos.length
     ? `Нужны фото: ${missingPhotos.join(', ')}.${committed.length || selection === null ? ' Остальные изменения опубликованы.' : ''}`
@@ -533,7 +611,6 @@ publishButton.onclick = async () => {
       publishDialog.close();
       markDraftChanged(result);
       await renderLibrary();
-      refreshSitePreview();
       return;
     }
     const published = { available: 0, sold: 0 };
@@ -547,10 +624,9 @@ publishButton.onclick = async () => {
       request.onsuccess = () => {
         for (const row of request.result) {
           if (selection !== null && row.id !== selection) continue;
-          if (row.removed && !row.sourcePage) store.delete(row.id);
-          else if (row.removed) store.put({ id: row.id, sourcePage: row.sourcePage, removed: true });
+          if (row.removed) store.put({ ...row, pending: false, published: true, live: null });
           else if (row.pending || row.published === false) {
-            if (!artworkImages(row).length) {
+            if (!artworkImages(row).length && !builtInPhoto(row)) {
               missingPhotos.push(row.title || 'Без названия');
               continue;
             }
@@ -562,8 +638,6 @@ publishButton.onclick = async () => {
       };
     });
     if (selection === null) {
-      localStorage.setItem('daria-site-text-v2', JSON.stringify(textDraft));
-      localStorage.removeItem('daria-site-text-draft-v2');
       localStorage.setItem('daria-hidden-artworks', JSON.stringify([...hiddenDraft]));
     }
     localStorage.setItem('daria-artwork-revision', crypto.randomUUID());
@@ -571,7 +645,6 @@ publishButton.onclick = async () => {
     const result = `Применено в этом браузере. Портфолио — ${published.available}, проданные — ${published.sold}.`;
     markDraftChanged(missingPhotos.length ? `${result} Для этих черновиков нужно добавить фото: ${missingPhotos.join(', ')}.` : result);
     await renderLibrary();
-    refreshSitePreview();
   } catch (error) {
     publishDialog.close();
     markDraftChanged(error.status === 409 ? 'Каталог изменился на другом устройстве. Черновик сохранён. Перезагрузите редактор перед повторной публикацией.'
@@ -582,38 +655,30 @@ publishButton.onclick = async () => {
   }
 };
 
-const frame = document.querySelector('#admin-site-preview');
-const previewMode = document.querySelector('#preview-mode');
-previewMode.onclick = () => {
-  const viewing = previewMode.getAttribute('aria-pressed') !== 'true';
-  previewMode.setAttribute('aria-pressed', String(viewing));
-  previewMode.textContent = viewing ? 'Вернуться к редактированию' : 'Смотреть как посетитель';
-  frame.contentDocument?.querySelectorAll('.admin-inline-tools').forEach(element => { element.hidden = viewing; });
-  frame.scrollIntoView({ block: 'start' });
-};
-const sectionPicker = document.querySelector('#edit-section');
-const textEditor = document.querySelector('#text-editor');
-const publishedTexts = () => sharedState?.content.texts || JSON.parse(localStorage.getItem('daria-site-text-v2') || '{}');
-
 function renderChanges(records) {
-  const previous = publishedTexts();
-  const workChanges = records.filter(row => row.pending || row.published === false || (sharedCatalog && typeof row.id === 'number'));
-  const changes = workChanges
-    .map(row => `${row.removed ? 'Удаление' : 'Картина'} · ${row.title} · ${row.status === 'Продана' ? 'Проданные картины' : 'Портфолио'}`);
+  const workChanges = records.filter(row => row.pending || row.published === false || (sharedCatalog && typeof row.id === 'number' && !row.removed));
+  const changes = workChanges.map(row => {
+    const section = row.status === 'Продана' ? 'Проданные картины' : 'Портфолио';
+    const label = `${row.title || 'Картина'} · ${section}`;
+    if (row.removed) return `${label}: в корзину`;
+    const before = row.live;
+    if (!before) return `${label}: ${row.sourcePage ? 'Правки карточки' : 'Добавлена картина'}`;
+    const fields = { title: 'название', year: 'год', size: 'размер', materials: 'материалы', price: 'цена', description: 'описание', status: 'раздел' };
+    const edits = Object.entries(fields).filter(([key]) => (row[key] || '') !== (before[key] || '')).map(([, name]) => name);
+    const photos = work => artworkImages(work).length || work.photos?.length || Number(Boolean(builtInPhoto(work)));
+    const difference = photos(row) - photos(before);
+    if (difference > 0) edits.push(`добавлено фото — ${difference}`);
+    if (difference < 0) edits.push(`убрано фото — ${-difference}`);
+    return `${label}: ${edits.join(', ') || 'обновлена карточка'}`;
+  });
   const previouslyHidden = new Set(sharedState?.content.hidden || JSON.parse(localStorage.getItem('daria-hidden-artworks') || '[]'));
   for (const file of new Set([...previouslyHidden, ...hiddenDraft])) {
     if (previouslyHidden.has(file) === hiddenDraft.has(file)) continue;
     const title = new DOMParser().parseFromString(artworkMarkup[file] || '', 'text/html').querySelector('h1')?.textContent || file;
     changes.push(`${hiddenDraft.has(file) ? 'Скрыть' : 'Вернуть'} · ${title} · Портфолио`);
   }
-  for (const key of Object.keys(textDraft)) {
-    if (textDraft[key] === previous[key]) continue;
-    const section = [...sectionPicker.options].find(option => option.value === key.split('-')[0]);
-    const text = `Текст · ${section?.textContent || key}`;
-    if (!changes.includes(text)) changes.push(text);
-  }
   const list = document.querySelector('#changes-list');
-  publishAll.hidden = changes.length <= 1 && !workChanges.some(row => row.removed) && changes.length === workChanges.length;
+  publishAll.hidden = changes.length === 0;
   list.replaceChildren(...(changes.length ? changes : ['Нет изменений к отправке']).map(value => {
     const item = document.createElement('li');
     item.textContent = value;
@@ -621,134 +686,6 @@ function renderChanges(records) {
   }));
 }
 
-function openSectionText(section) {
-  const target = frame.contentDocument?.getElementById(section);
-  if (!target) return;
-  frame.scrollIntoView({ block: 'start' });
-  const rect = target.getBoundingClientRect();
-  window.scrollBy(0, rect.top);
-  const title = [...sectionPicker.options].find(option => option.value === section)?.textContent;
-  document.querySelector('#text-heading').textContent = `Изменить текст · ${title}`;
-  const fields = document.querySelector('#text-fields');
-  fields.replaceChildren(...[...target.querySelectorAll('[data-edit-text]')].map((element, index) => {
-    const label = document.createElement('label');
-    label.textContent = element.matches('h2,h3') ? 'Заголовок' : `Текст ${index + 1}`;
-    const input = document.createElement('textarea');
-    input.rows = 3;
-    input.dataset.key = element.dataset.editText;
-    input.value = textDraft[input.dataset.key] ?? element.textContent.trim();
-    label.append(input);
-    return label;
-  }));
-  textEditor.showModal();
-}
-
-document.querySelector('#edit-section-text').onclick = () => {
-  if (sectionPicker.value) openSectionText(sectionPicker.value);
-  else sectionPicker.focus();
-};
-document.querySelector('#text-form').addEventListener('submit', event => {
-  if (event.submitter?.value !== 'save') return;
-  document.querySelectorAll('#text-fields textarea').forEach(input => {
-    const element = frame.contentDocument.querySelector(`[data-edit-text="${input.dataset.key}"]`);
-    if (element && input.value.trim() !== element.textContent.trim()) {
-      textDraft[input.dataset.key] = input.value.trim();
-      element.textContent = input.value.trim();
-    }
-  });
-  localStorage.setItem('daria-site-text-draft-v2', JSON.stringify(textDraft));
-  getAllWorks().then(renderChanges);
-  markDraftChanged('Текст сохранён в черновике.');
-});
-
-let previewResize;
-let pendingPreviewSection;
-function refreshSitePreview() {
-  document.querySelector('#admin-site-preview').src = './';
-}
-
-function goToEditorSection(id) {
-  const target = frame.contentDocument?.getElementById(id);
-  if (!target) { pendingPreviewSection = id; return; }
-  pendingPreviewSection = null;
-  window.scrollBy({ top: frame.getBoundingClientRect().top + target.getBoundingClientRect().top,
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-}
-document.querySelector('#open-sold-editor').onclick = () => {
-  if (previewMode.getAttribute('aria-pressed') === 'true') previewMode.click();
-  goToEditorSection('sold');
-};
-
-document.querySelector('#admin-site-preview').addEventListener('load', event => {
-  const doc = event.target.contentDocument;
-  if (!doc?.querySelector('#portfolio')) return;
-  const style = doc.createElement('style');
-  style.textContent = '.hero { min-height:680px } .site-header { position:relative } .admin-inline-tools { grid-column:1/-1; width:100%; margin:0 0 14px }';
-  doc.head.append(style);
-  const applyDraftText = () => doc.querySelectorAll('[data-edit-text]').forEach(element => {
-    const value = textDraft[element.dataset.editText];
-    if (typeof value === 'string') element.textContent = value;
-  });
-  applyDraftText();
-  doc.addEventListener('daria-catalog-update', applyDraftText);
-  previewResize?.disconnect();
-  const resize = () => {
-    if (!doc.querySelector('dialog[open]')) frame.style.height = `${doc.body.offsetHeight}px`;
-  };
-  previewResize = new ResizeObserver(resize);
-  previewResize.observe(doc.body);
-  resize();
-  for (const option of sectionPicker.options) {
-    if (!option.value) continue;
-    const section = doc.getElementById(option.value);
-    if (!section) continue;
-    const controls = doc.createElement('div');
-    controls.className = 'catalog-tools admin-inline-tools';
-    controls.hidden = previewMode.getAttribute('aria-pressed') === 'true';
-    const edit = doc.createElement('button');
-    edit.textContent = 'Изменить текст';
-    edit.onclick = () => openSectionText(option.value);
-    controls.append(edit);
-    if (option.value === 'portfolio' || option.value === 'sold') {
-      const add = doc.createElement('button');
-      add.textContent = 'Добавить картину';
-      add.onclick = () => {
-        openArtworkEditor();
-        artworkForm.elements.status.value = option.value === 'sold' ? 'Продана' : 'В портфолио';
-      };
-      controls.append(add);
-    }
-    section.prepend(controls);
-  }
-  for (const link of doc.querySelectorAll('a[href^="#"]')) {
-    link.addEventListener('click', click => {
-      const target = doc.getElementById(link.hash.slice(1));
-      if (!target) return;
-      click.preventDefault();
-      goToEditorSection(target.id);
-    });
-  }
-  doc?.addEventListener('click', async click => {
-    const card = click.target.closest('#project-grid .art-card, #sold-grid .art-card');
-    if (!card || previewMode.getAttribute('aria-pressed') === 'true') return;
-    click.preventDefault();
-    click.stopPropagation();
-    try {
-      const rows = await getAllWorks();
-      const file = card.getAttribute('href');
-      const key = card.dataset.work;
-      const existing = rows.find(row => !row.removed && (file ? row.sourcePage === file : key === `local-${row.id}`));
-      if (existing) await openArtworkEditor(existing);
-      else if (file) await openBuiltInArtwork(file, rows);
-    } catch {
-      markDraftChanged('Не удалось открыть картину для редактирования.');
-    }
-  }, { capture: true });
-  if (pendingPreviewSection) goToEditorSection(pendingPreviewSection);
-});
-
 if (sharedCatalog) {
-  document.querySelector('#login-label').textContent = 'Электронная почта';
-  document.querySelector('#login-form').elements.login.type = 'email';
   sharedCatalog.restore().then(setAuthenticated).catch(() => setAuthenticated(false));
 } else setAuthenticated(sessionStorage.getItem(SESSION_KEY) === '1' || localStorage.getItem(SESSION_KEY) === '1');
