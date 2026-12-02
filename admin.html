@@ -47,19 +47,19 @@
         <p id="empty-added">В портфолио пока нет добавленных картин.</p>
         <div id="work-list" class="work-list"></div>
         <div id="built-in-list" class="work-list"></div>
-        <button id="more-portfolio" type="button" hidden>Развернуть</button>
+        <div id="editor-tools-portfolio" class="editor-catalog-tools" hidden><button id="more-portfolio" type="button">Развернуть</button><button id="less-portfolio" type="button" hidden>Свернуть</button></div>
       </section>
       <section aria-labelledby="editor-portraits">
         <div class="library-head"><h2 id="editor-portraits">Портреты</h2></div>
         <div id="portrait-work-list" class="work-list"></div>
         <p id="empty-portraits">Портретов пока нет.</p>
-        <button id="more-portraits" type="button" hidden>Развернуть</button>
+        <div id="editor-tools-portraits" class="editor-catalog-tools" hidden><button id="more-portraits" type="button">Развернуть</button><button id="less-portraits" type="button" hidden>Свернуть</button></div>
       </section>
       <section aria-labelledby="editor-sold">
         <div class="library-head"><h2 id="editor-sold">Проданные картины</h2></div>
         <div id="sold-work-list" class="work-list"></div>
         <p id="empty-sold">Проданных картин пока нет.</p>
-        <button id="more-sold" type="button" hidden>Развернуть</button>
+        <div id="editor-tools-sold" class="editor-catalog-tools" hidden><button id="more-sold" type="button">Развернуть</button><button id="less-sold" type="button" hidden>Свернуть</button></div>
       </section>
       <details id="editor-trash"><summary>Корзина</summary><div id="trash-list" class="work-list"></div></details>
     </section>
@@ -102,6 +102,7 @@
   </dialog>
   <script src="catalog-config.js?v=3"></script>
   <script src="catalog-api.js?v=3"></script>
-  <script src="admin.js?v=20261130-3"></script>
+  <script src="catalog-pagination.js?v=1"></script>
+  <script src="admin.js?v=20261202-1"></script>
 </body>
 </html>

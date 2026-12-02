@@ -248,25 +248,14 @@ async function renderLibrary() {
   updateCatalogLimits();
 }
 
-const editorLimits = [
-  { button: '#more-portraits', cards: '#portrait-work-list > *', initial: 8, limit: 8, showAll: true },
-  { button: '#more-portfolio', cards: '#work-list > *, #built-in-list > *', initial: 8, limit: 8 },
-  { button: '#more-sold', cards: '#sold-work-list > *', initial: 8, limit: 8, showAll: true }
-];
+const updatePortfolioLimit = catalogPagination('#work-list > *, #built-in-list > *', 'more-portfolio', 'less-portfolio', 'editor-tools-portfolio');
+const updatePortraitLimit = catalogPagination('#portrait-work-list > *', 'more-portraits', 'less-portraits', 'editor-tools-portraits');
+const updateSoldLimit = catalogPagination('#sold-work-list > *', 'more-sold', 'less-sold', 'editor-tools-sold');
+
 function updateCatalogLimits() {
-  for (const section of editorLimits) {
-    const cards = [...document.querySelectorAll(section.cards)];
-    const button = document.querySelector(section.button);
-    cards.forEach((card, index) => { card.hidden = index >= section.limit; });
-    button.hidden = cards.length <= section.initial;
-    button.textContent = cards.length > section.limit ? 'Развернуть' : 'Свернуть';
-  }
-}
-for (const section of editorLimits) {
-  document.querySelector(section.button).onclick = () => {
-    section.limit = document.querySelectorAll(section.cards).length > section.limit ? (section.showAll ? Infinity : section.limit + 2) : section.initial;
-    updateCatalogLimits();
-  };
+  updatePortfolioLimit();
+  updatePortraitLimit();
+  updateSoldLimit();
 }
 
 function renderTrash(records) {
