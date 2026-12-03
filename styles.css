@@ -370,4 +370,18 @@ footer { min-height: 90px; display: flex; align-items: center; justify-content: 
   #work-dialog .dialog-layout { grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); }
   #work-dialog .dialog-gallery > img { height: min(42dvh, 280px); }
   #work-dialog .gallery-controls { grid-template-columns:44px minmax(0,1fr) 44px; gap:3px; }
+  .dialog-gallery #description-more { margin-top: 10px; }
+  .dialog-gallery #description-more > summary { margin-bottom: 0; }
+  .dialog-gallery #description-rest { font-size: 1rem; line-height: 1.45; }
+}
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .dialog-gallery #description-more[open] .description-reveal {
+    display: grid;
+    animation: mobile-description-open .32s ease-out both;
+  }
+  .dialog-gallery #description-rest { min-height: 0; overflow: hidden; }
+  @keyframes mobile-description-open {
+    from { grid-template-rows: 0fr; opacity: 0; }
+    to { grid-template-rows: 1fr; opacity: 1; }
+  }
 }

@@ -209,6 +209,14 @@ function isArtworkPhoto(blob) {
 }
 
 const dialog = document.querySelector('#work-dialog');
+const mobileArtwork = matchMedia('(max-width: 720px)');
+const artworkDescription = document.querySelector('#description-more');
+function placeArtworkDescription() {
+  if (mobileArtwork.matches) dialog.querySelector('.dialog-gallery').append(artworkDescription);
+  else dialog.querySelector('.dialog-contact').before(artworkDescription);
+}
+placeArtworkDescription();
+mobileArtwork.addEventListener('change', placeArtworkDescription);
 const dialogImage = document.querySelector('#dialog-image');
 const dialogTitle = document.querySelector('#dialog-title');
 const dialogKicker = document.querySelector('#dialog-kicker');
