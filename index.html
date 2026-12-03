@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Ysabeau:wght@100..500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261203-1" />
+  <link rel="stylesheet" href="styles.css?v=20261203-2" />
 </head>
 <body>
   <header class="site-header">
@@ -150,7 +150,7 @@
   <footer><span>© 2026 Дарья Ненькова</span><span>Авторские картины и работы на заказ</span><span class="footer-actions"><a href="admin.html">Админка Дарьи</a><a href="#top">Наверх</a></span></footer>
 
   <dialog id="work-dialog" class="work-dialog" aria-labelledby="dialog-title">
-    <button class="dialog-close" type="button" aria-label="Закрыть">Закрыть</button>
+    <button class="dialog-close" type="button" aria-label="Закрыть"><span aria-hidden="true">Закрыть</span><span class="dialog-close-icon" aria-hidden="true">×</span></button>
     <div class="dialog-layout">
       <div class="dialog-gallery">
         <img id="dialog-image" alt="" />
@@ -164,7 +164,7 @@
       <div class="dialog-copy">
         <p id="dialog-kicker">Авторская работа</p><h2 id="dialog-title">Название картины</h2><p id="dialog-price"></p>
         <dl><div><dt>Размер</dt><dd id="dialog-size"></dd></div><div><dt>Год</dt><dd id="dialog-year">2026</dd></div><div><dt>Материалы</dt><dd id="dialog-materials">Холст, акрил</dd></div></dl>
-        <details id="description-more" class="artwork-description" hidden><summary>Описание <span aria-hidden="true">↓</span></summary><div class="description-reveal"><p id="description-rest"></p></div></details>
+        <details id="description-more" class="artwork-description" hidden><summary aria-controls="description-rest">Описание <span aria-hidden="true">↓</span></summary><div class="description-reveal"><p id="description-rest"></p></div></details>
         <button type="button" class="dialog-contact" data-artwork-contact>Заказать</button>
       </div>
     </div>
@@ -175,6 +175,6 @@
   <script src="catalog-config.js?v=3"></script>
   <script src="catalog-api.js?v=3"></script>
   <script src="catalog-pagination.js?v=1"></script>
-  <script src="script.js?v=20261203-1"></script>
+  <script src="script.js?v=20261203-2"></script>
 </body>
 </html>

@@ -211,12 +211,25 @@ function isArtworkPhoto(blob) {
 const dialog = document.querySelector('#work-dialog');
 const mobileArtwork = matchMedia('(max-width: 720px)');
 const artworkDescription = document.querySelector('#description-more');
+const descriptionReveal = artworkDescription.querySelector('.description-reveal');
+function syncDescriptionVisibility() {
+  descriptionReveal.hidden = mobileArtwork.matches && (!artworkDescription.open || artworkDescription.hidden);
+}
 function placeArtworkDescription() {
-  if (mobileArtwork.matches) dialog.querySelector('.dialog-gallery').append(artworkDescription);
-  else dialog.querySelector('.dialog-contact').before(artworkDescription);
+  const gallery = dialog.querySelector('.dialog-gallery');
+  const copy = dialog.querySelector('.dialog-copy');
+  if (mobileArtwork.matches) {
+    gallery.before(copy);
+    gallery.after(descriptionReveal);
+  } else {
+    copy.before(gallery);
+    artworkDescription.append(descriptionReveal);
+  }
+  syncDescriptionVisibility();
 }
 placeArtworkDescription();
 mobileArtwork.addEventListener('change', placeArtworkDescription);
+artworkDescription.addEventListener('toggle', syncDescriptionVisibility);
 const dialogImage = document.querySelector('#dialog-image');
 const dialogTitle = document.querySelector('#dialog-title');
 const dialogKicker = document.querySelector('#dialog-kicker');
@@ -269,6 +282,7 @@ function showWork(work) {
   const more = document.querySelector('#description-more');
   more.open = false;
   more.hidden = !description;
+  syncDescriptionVisibility();
   document.querySelector('#description-rest').textContent = description;
   const size = document.querySelector('#dialog-size');
   size.parentElement.hidden = !activeWork.size;

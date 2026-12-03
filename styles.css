@@ -366,22 +366,44 @@ footer { min-height: 90px; display: flex; align-items: center; justify-content: 
 }
 #dialog-photo-count { margin:4px 0 0; text-align:center; font-size:.95rem; }
 .gallery-controls[hidden] + #dialog-photo-count { display:none; }
+.dialog-close-icon { display: none; }
 @media (max-width: 720px) {
-  #work-dialog .dialog-layout { grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); }
+  #work-dialog {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    width: 100%; max-width: none;
+    height: 100vh; height: 100dvh; max-height: none;
+    border-radius: 0;
+    overscroll-behavior: contain;
+  }
+  #work-dialog .dialog-close {
+    display: grid; place-items: center;
+    width: 44px; min-height: 44px;
+    padding: 0; border: 0; border-radius: 50%;
+    top: max(4px, env(safe-area-inset-top));
+    margin: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0 auto;
+    font-size: 1.6rem; line-height: 1;
+  }
+  .dialog-close > span:first-child { display: none; }
+  .dialog-close-icon { display: block; }
+  #work-dialog .dialog-layout {
+    display: flow-root;
+    padding: 6px max(10px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  #work-dialog .dialog-copy { float: right; width: 45%; margin: 0 0 8px 10px; }
+  #work-dialog .dialog-gallery { width: calc(55% - 10px); }
   #work-dialog .dialog-gallery > img { height: min(42dvh, 280px); }
   #work-dialog .gallery-controls { grid-template-columns:44px minmax(0,1fr) 44px; gap:3px; }
-  .dialog-gallery #description-more { margin-top: 10px; }
-  .dialog-gallery #description-more > summary { margin-bottom: 0; }
-  .dialog-gallery #description-rest { font-size: 1rem; line-height: 1.45; }
+  #work-dialog .description-reveal[hidden] { display: none; }
+  #work-dialog #description-rest { font-size: 1rem; line-height: 1.45; }
 }
 @media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
-  .dialog-gallery #description-more[open] .description-reveal {
-    display: grid;
+  #work-dialog .description-reveal:not([hidden]) {
     animation: mobile-description-open .32s ease-out both;
   }
-  .dialog-gallery #description-rest { min-height: 0; overflow: hidden; }
   @keyframes mobile-description-open {
-    from { grid-template-rows: 0fr; opacity: 0; }
-    to { grid-template-rows: 1fr; opacity: 1; }
+    from { clip-path: inset(0 0 100%); opacity: 0; }
+    to { clip-path: inset(0); opacity: 1; }
   }
 }
