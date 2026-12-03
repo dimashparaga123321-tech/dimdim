@@ -391,7 +391,24 @@ footer { min-height: 90px; display: flex; align-items: center; justify-content: 
     display: flow-root;
     padding: 6px max(10px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
-  #work-dialog .dialog-copy { float: right; width: 45%; margin: 0 0 8px 10px; }
+  #work-dialog .dialog-copy {
+    float: right;
+    display: flex;
+    flex-direction: column;
+    width: 45%;
+    min-height: calc(min(42dvh, 280px) + 44px);
+    margin: 0 0 8px 10px;
+  }
+  #work-dialog .dialog-copy > p:first-child { margin-bottom: 8px; }
+  #work-dialog .dialog-copy h2 { margin-bottom: 10px; }
+  #work-dialog .dialog-copy dl { margin: 12px 0; }
+  #work-dialog .dialog-copy dl div { padding: 6px 0; }
+  #work-dialog #description-more { margin-top: auto; }
+  #work-dialog #description-more[hidden] + .dialog-contact { margin-top: auto; }
+  #work-dialog #description-more > summary,
+  #work-dialog .dialog-contact { display: flex; width: 100%; min-height: 44px; justify-content: center; }
+  #work-dialog #description-more > summary { margin: 0 0 8px; }
+  #work-dialog .dialog-contact { line-height: 1.2; }
   #work-dialog .dialog-gallery { width: calc(55% - 10px); }
   #work-dialog .dialog-gallery > img { height: min(42dvh, 280px); }
   #work-dialog .gallery-controls { grid-template-columns:44px minmax(0,1fr) 44px; gap:3px; }
